@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Habit Tracker</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f5f7fa;
+      color: #111827;
+      margin: 0;
+      padding: 40px 16px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .card {
+      background: #ffffff;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .date { margin: 0 0 12px; color: #6b7280; font-size: 14px; }
+    .progress-track {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      border-radius: 999px;
+      transition: width 0.25s, background 0.25s;
+    }
+    .progress-fill.complete { background: #16a34a; }
+    .add-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+    }
+    button {
+      padding: 10px 16px;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    #theme-btn {
+      padding: 6px 10px;
+      background: #e5e7eb;
+      font-size: 16px;
+    }
+    #theme-btn:hover { background: #d1d5db; }
+    .filters { display: flex; gap: 6px; margin-bottom: 14px; }
+    .filter-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .filter-btn:hover { background: #d1d5db; }
+    .filter-btn.active { background: #2563eb; color: white; }
+    .habit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .habit-left { display: flex; align-items: center; gap: 8px; }
+    .habit { font-size: 17px; cursor: pointer; }
+    .done { text-decoration: line-through; color: #888; }
+    .actions { display: flex; align-items: center; gap: 6px; }
+    .streak { font-size: 14px; color: #e25822; font-weight: bold; margin-right: 4px; }
+    .move-btn {
+      padding: 4px 8px;
+      font-size: 13px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .move-btn:hover:not(:disabled) { background: #d1d5db; }
+    .move-btn:disabled { opacity: 0.35; cursor: default; }
+    .delete-btn {
+      padding: 4px 9px;
+      font-size: 14px;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .delete-btn:hover { background: #fecaca; }
+    .empty { color: #6b7280; font-size: 15px; text-align: center; margin: 20px 0; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      gap: 8px;
+    }
+    #status { margin: 0; font-weight: bold; color: #374151; font-size: 14px; }
+    #status.all-done { color: #16a34a; }
+    .footer-btns { display: flex; gap: 6px; }
+    .secondary-btn {
+      padding: 7px 11px;
+      font-size: 13px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .secondary-btn:hover { background: #d1d5db; }
+
+    /* Dark Mode */
+    body.dark { background: #111827; color: #f9fafb; }
+    body.dark .card { background: #1f2937; }
+    body.dark .date,
+    body.dark .empty { color: #9ca3af; }
+    body.dark .progress-track { background: #374151; }
+    body.dark input[type="text"] {
+      background: #374151;
+      color: #f9fafb;
+      border-color: #4b5563;
+    }
+    body.dark .habit-row { border-bottom-color: #374151; }
+    body.dark #status { color: #d1d5db; }
+    body.dark #status.all-done { color: #4ade80; }
+    body.dark .secondary-btn,
+    body.dark #theme-btn,
+    body.dark .move-btn,
+    body.dark .filter-btn { background: #374151; color: #f9fafb; }
+    body.dark .filter-btn.active { background: #2563eb; color: white; }
+    body.dark .secondary-btn:hover,
+    body.dark #theme-btn:hover,
+    body.dark .move-btn:hover:not(:disabled),
+    body.dark .filter-btn:hover:not(.active) { background: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Daily Habits</h1>
+      <button id="theme-btn">🌙</button>
+    </div>
+    <p class="date" id="today-date"></p>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="add-row">
+      <input type="text" id="habit-input" placeholder="New habit...">
+      <button id="add-btn">Add</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="todo">To Do</button>
+      <button class="filter-btn" data-filter="done">Done</button>
+    </div>
+
+    <div id="habit-list"></div>
+
+    <div class="footer">
+      <p id="status"></p>
+      <div class="footer-btns">
+        <button class="secondary-btn" id="export-btn">Export</button>
+        <button class="secondary-btn" id="import-btn">Import</button>
+        <input type="file" id="import-input" accept=".json" hidden>
+        <button class="secondary-btn" id="reset-btn">Reset Today</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('habit-input');
+    const addBtn = document.getElementById('add-btn');
+    const habitList = document.getElementById('habit-list');
+    const status = document.getElementById('status');
+    const resetBtn = document.getElementById('reset-btn');
+    const todayDate = document.getElementById('today-date');
+    const themeBtn = document.getElementById('theme-btn');
+    const progressFill = document.getElementById('progress-fill');
+    const exportBtn = document.getElementById('export-btn');
+    const importBtn = document.getElementById('import-btn');
+    const importInput = document.getElementById('import-input');
+
+    const defaultHabits = [
+      { text: 'Drink water', done: false, streak: 0 },
+      { text: 'Read 10 pages', done: false, streak: 0 },
+      { text: 'Go for a walk', done: false, streak: 0 }
+    ];
+
+    let habits = JSON.parse(localStorage.getItem('habits')) || defaultHabits;
+    let currentFilter = 'all';
+
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      themeBtn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    themeBtn.addEventListener('click', () => {
+      const isDark = !document.body.classList.contains('dark');
+      localStorage.setItem('darkMode', isDark);
+      applyTheme(isDark);
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHabits();
+      });
+    });
+
+    function checkNewDay() {
+      const today = new Date().toDateString();
+      const lastDate = localStorage.getItem('lastDate');
+      todayDate.textContent = today;
+
+      if (lastDate && lastDate !== today) {
+        habits.forEach(habit => habit.done = false);
+        localStorage.setItem('habits', JSON.stringify(habits));
+      }
+      localStorage.setItem('lastDate', today);
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('habits', JSON.stringify(habits));
+      renderHabits();
+    }
+
+    function moveHabit(index, direction) {
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= habits.length) return;
+      [habits[index], habits[newIndex]] = [habits[newIndex], habits[index]];
+      saveAndRender();
+    }
+
+    function renderHabits() {
+      habitList.innerHTML = '';
+
+      habits.forEach((habit, index) => {
+        if (currentFilter === 'todo' && habit.done) return;
+        if (currentFilter === 'done' && !habit.done) return;
+
+        const row = document.createElement('div');
+        row.className = 'habit-row';
+
+        const left = document.createElement('div');
+        left.className = 'habit-left';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = habit.done;
+        checkbox.addEventListener('change', () => {
+          habits[index].done = checkbox.checked;
+          const current = habits[index].streak || 0;
+          habits[index].streak = checkbox.checked ? current + 1 : Math.max(0, current - 1);
+          saveAndRender();
+        });
+
+        const textSpan = document.createElement('span');
+        textSpan.className = habit.done ? 'habit done' : 'habit';
+        textSpan.textContent = habit.text;
+        textSpan.title = 'Double-click to edit';
+        textSpan.addEventListener('dblclick', () => {
+          const newText = prompt('Edit habit:', habit.text);
+          if (newText !== null && newText.trim() !== '') {
+            habits[index].text = newText.trim();
+            saveAndRender();
+          }
+        });
+
+        left.appendChild(checkbox);
+        left.appendChild(textSpan);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const streak = document.createElement('span');
+        streak.className = 'streak';
+        streak.textContent = `🔥 ${habit.streak || 0}`;
+
+        const upBtn = document.createElement('button');
+        upBtn.className = 'move-btn';
+        upBtn.textContent = '↑';
+        upBtn.disabled = index === 0;
+        upBtn.addEventListener('click', () => moveHabit(index, -1));
+
+        const downBtn = document.createElement('button');
+        downBtn.className = 'move-btn';
+        downBtn.textContent = '↓';
+        downBtn.disabled = index === habits.length - 1;
+        downBtn.addEventListener('click', () => moveHabit(index, 1));
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delete-btn';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => {
+          habits.splice(index, 1);
+          saveAndRender();
+        });
+
+        actions.appendChild(streak);
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(actions);
+        habitList.appendChild(row);
+      });
+
+      if (habitList.children.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'empty';
+        msg.textContent = 'No habits to show here.';
+        habitList.appendChild(msg);
+      }
+
+      const doneCount = habits.filter(h => h.done).length;
+      const percent = habits.length > 0 ? (doneCount / habits.length) * 100 : 0;
+      progressFill.style.width = `${percent}%`;
+      progressFill.classList.toggle('complete', habits.length > 0 && doneCount === habits.length);
+
+      if (habits.length > 0 && doneCount === habits.length) {
+        status.textContent = `🎉 All done! (${doneCount} / ${habits.length})`;
+        status.className = 'all-done';
+      } else {
+        status.textContent = `Done today: ${doneCount} / ${habits.length}`;
+        status.className = '';
+      }
+    }
+
+    function addHabit() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      habits.push({ text, done: false, streak: 0 });
+      input.value = '';
+      saveAndRender();
+    }
+
+    function resetToday() {
+      habits.forEach(habit => habit.done = false);
+      saveAndRender();
+    }
+
+    exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(habits, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'habits-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click', () => importInput.click());
+
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files[0];
+      if (!file) return;
+
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error('Invalid format');
+        habits = data;
+        saveAndRender();
+      } catch {
+        alert('Could not import file. Make sure it is a valid habits backup.');
+      }
+      importInput.value = '';
+    });
+
+    addBtn.addEventListener('click', addHabit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addHabit();
+    });
+    resetBtn.addEventListener('click', resetToday);
+
+    applyTheme(localStorage.getItem('darkMode') === 'true');
+    checkNewDay();
+    renderHabits();
+  </script>
+</body>
+</html>
